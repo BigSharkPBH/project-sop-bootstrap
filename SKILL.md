@@ -1,0 +1,64 @@
+---
+name: project-sop-bootstrap
+description: 为新项目从零搭建开发流程、文档治理与代码质量 SOP 骨架，或为已有项目补齐并升级（L1→L2→L3）治理体系。在初始化新仓库规范、搭建 AGENTS.md 与文档防漂移机制，或升级项目工程治理时使用。
+---
+
+# 项目 SOP 脚手架与治理升级
+
+在目标仓库落地一套轻重相宜、可机检的 AI-Native 开发、文档治理与代码质量体系。所有模板均与具体业务解耦，落地时按目标项目的技术栈和阶段裁剪。
+
+## 1. 探测目标仓库
+
+先只读检查目标仓库现状，再提问，避免询问已可从文件判断的事实：
+
+- 检查 `git status --short`、根目录结构、包管理或构建文件（如 `package.json`、`pyproject.toml`、`Cargo.toml`、`go.mod`、`pom.xml`）及 `.github/workflows/`。
+- 检查是否已存在 `AGENTS.md`、`docs/`、`.agents/skills/`、`scripts/docs-check/` 或 `.gitignore`，判断本次是 **新建初始化** 还是 **存量增量升级**。
+
+**完成标准**：明确目标仓库的语言/框架、单仓或多端形态，以及已存在的治理文件清单。
+
+## 2. 建前轻量访谈
+
+结合探测结果，一次向用户确认以下必要决策（已明确或可安全默认项给出推荐值，只问必须由用户拍板的部分）：
+
+1. **治理档位**：默认推荐 **L1（Day 0 最小骨架）**；若已进入多端联调选 **L2**；若需长期演进与巡检选 **L3**。各档清单见 [分档指南](references/tier-guide.md)。
+2. **代码质量门禁**：确认本项目的标准命令入口（Format / Lint / Typecheck / Unit Test / Build），以及是否需要生成最小 CI workflow（`.github/workflows/quality-ci.yml`）。常见技术栈映射见 [质量门禁参考](references/quality-gates.md)。
+3. **已有文件处理**（仅存量仓库）：已有 `AGENTS.md`、`.gitignore` 或 `docs/` 时，默认**增量合并、保留有效内容**，不粗暴覆盖。
+
+**完成标准**：用户确认目标档位、质量命令入口与存量合并方式。
+
+## 3. 按档位落地骨架
+
+按确认的档位，从 `templates/` 选取对应文件写入目标仓库，并用项目真实信息替换所有 `{{...}}` 占位符。详细文件清单与升级规则见 [分档指南](references/tier-guide.md)。
+
+- **L1（必选基线）**：
+  - 根 `AGENTS.md`（基于 [AGENTS.root.md](templates/AGENTS.root.md)）
+  - `docs/AGENTS.md`（基于 [docs/AGENTS.md](templates/docs/AGENTS.md)）
+  - `docs/开发进度.md`（基于 [progress.md](templates/docs/progress.md)）与 `docs/近期进展.md`（基于 [recent-progress.md](templates/docs/recent-progress.md)）
+  - `scripts/docs-check/check_docs.py`（基于 [check_docs.py](templates/scripts/check_docs.py)）
+  - `.gitignore`（追加屏蔽 `temp/`、`logs/`、`handoff.md`、`.env`、`*.local`，保留原有条目）与 `.env.example`（若缺失）
+  - 按需生成 `.github/workflows/quality-ci.yml`（基于 [quality-ci.yml](templates/ci/quality-ci.yml)）
+- **L2（多端/联调成型期）**：
+  - 在各子工程/核心模块落地子目录 `AGENTS.md`（基于 [AGENTS.module.md](templates/AGENTS.module.md)）
+  - 在 `.agents/skills/` 落地项目专属 Skill 骨架：`<project>-architecture`、`<project>-api-contract`、`start-local-services`（模板在 `templates/skills/`）
+  - 按需在 `scripts/docs-check/check_docs.py` 扩展契约或配置键检查
+- **L3（长期演进/高频交付期）**：
+  - 创建 `docs/架构决策/README.md`（ADR 记录规范）与多环境私密索引（`docs/密码/README.md`，只记用途、路径与键名，不存真实值）
+  - 落地 `audit-project-docs` 巡检 Skill（基于 [audit-project-docs.SKILL.md](templates/skills/audit-project-docs.SKILL.md)）
+
+**写入原则**：
+- 规则文件（各级 `AGENTS.md`）只写长期约束与标准入口，不写阶段流水账或日期。
+- 仅写入本项目真实存在的命令和目录；尚未搭建的命令在模板中标明 `待配置` 并记入 `docs/开发进度.md`。
+
+**完成标准**：选定档位的全部文件已落盘，且所有生成文件中无残留 `{{...}}` 占位符。
+
+## 4. 验收与交付
+
+在目标仓库根目录运行以下核验：
+
+1. 检查是否有未替换占位符（`{{`）。
+2. 运行文档防漂移脚本：`python scripts/docs-check/check_docs.py`（退出码必须为 0）。
+3. 若已配置 Lint / Test 命令，确认命令入口可执行或明确标注尚未初始化。
+4. 若目标仓库托管在 GitHub / GitLab，提醒在仓库设置中开启 PR 合并后自动删除源分支（**Automatically delete head branches**），并建议本地开启 `git config --global fetch.prune true`。
+5. 若目标仓库是 Git 仓库且处于命名分支，按用户习惯提示是否提交本次治理骨架。
+
+**最终回复**：简明列出本次落地的档位、新增/更新的文件清单、文档检查结果，以及下一步开始业务开发的入口（如冷启动读法、常用质量门禁命令和后续升级到下一档的时机）。

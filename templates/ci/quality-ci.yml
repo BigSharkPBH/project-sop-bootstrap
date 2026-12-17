@@ -1,0 +1,34 @@
+name: Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  docs-check:
+    name: Docs Consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check docs links, paths and skill metadata
+        run: python scripts/docs-check/check_docs.py --clean-checkout
+
+  code-quality:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # 按实际技术栈替换为 setup-node / setup-python / setup-go 等
+      - name: Install dependencies
+        run: {{CI_INSTALL_CMD}}
+      - name: Lint
+        run: {{LINT_CMD}}
+      - name: Typecheck
+        run: {{TYPECHECK_CMD}}
+      - name: Test
+        run: {{TEST_CMD}}
