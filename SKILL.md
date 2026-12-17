@@ -11,8 +11,8 @@ description: 为新项目从零搭建开发流程、文档治理与代码质量 
 
 先只读检查目标仓库现状，再提问，避免询问已可从文件判断的事实：
 
-- 检查 `git status --short`、根目录结构、包管理或构建文件（如 `package.json`、`pyproject.toml`、`Cargo.toml`、`go.mod`、`pom.xml`）及 `.github/workflows/`。
-- 检查是否已存在 `AGENTS.md`、`docs/`、`.agents/skills/`、`scripts/docs-check/` 或 `.gitignore`，判断本次是 **新建初始化** 还是 **存量增量升级**。
+- 检查 `git status --short`、根目录结构、包管理或构建文件（如 `package.json`、`pyproject.toml`、`Cargo.toml`、`go.mod`、`pom.xml`）、容器编排（`compose.dev.yml`、`docker-compose*.yml`、`Dockerfile`）及 `.github/workflows/`。
+- 检查是否已存在 `AGENTS.md`、`docs/`、`.agents/skills/`、`.agents/hooks.json`、`.codex/hooks.json`、`scripts/docs-check/` 或 `.gitignore`，判断本次是 **新建初始化** 还是 **存量增量升级**。
 
 **完成标准**：明确目标仓库的语言/框架、单仓或多端形态，以及已存在的治理文件清单。
 
@@ -22,9 +22,11 @@ description: 为新项目从零搭建开发流程、文档治理与代码质量 
 
 1. **治理档位**：默认推荐 **L1（Day 0 最小骨架）**；若已进入多端联调选 **L2**；若需长期演进与巡检选 **L3**。各档清单见 [分档指南](references/tier-guide.md)。
 2. **代码质量门禁**：确认本项目的标准命令入口（Format / Lint / Typecheck / Unit Test / Build），以及是否需要生成最小 CI workflow（`.github/workflows/quality-ci.yml`）。常见技术栈映射见 [质量门禁参考](references/quality-gates.md)。
-3. **已有文件处理**（仅存量仓库）：已有 `AGENTS.md`、`.gitignore` 或 `docs/` 时，默认**增量合并、保留有效内容**，不粗暴覆盖。
+3. **收尾交接 Hook**（L1 默认推荐）：确认是否启用 Stop Hook 自动提醒回写 `handoff.md`，可选 **Codex + Antigravity 双端（推荐）** / 仅 Codex / 仅 Antigravity / 暂不配置。
+4. **本地服务运行方式**（L2 必选；L1 若探测到有服务端/前端启动需求可按需选配）：默认推荐 **Docker Compose（`compose.dev.yml`）**，便于在 Docker Desktop 中一眼查看运行状态与健康度；桌面端/移动端/纯本地脚本选 **本机直启** 或 **混合模式**（后端与中间件进 Docker，原生端走本机）。
+5. **已有文件处理**（仅存量仓库）：已有 `AGENTS.md`、`.gitignore`、`hooks.json` 或 `docs/` 时，默认**增量合并、保留有效内容**，不粗暴覆盖。
 
-**完成标准**：用户确认目标档位、质量命令入口与存量合并方式。
+**完成标准**：用户确认目标档位、质量命令入口、Hook 启用范围、服务运行方式（若适用）与存量合并方式。
 
 ## 3. 按档位落地骨架
 
@@ -35,11 +37,13 @@ description: 为新项目从零搭建开发流程、文档治理与代码质量 
   - `docs/AGENTS.md`（基于 [docs/AGENTS.md](templates/docs/AGENTS.md)）
   - `docs/开发进度.md`（基于 [progress.md](templates/docs/progress.md)）与 `docs/近期进展.md`（基于 [recent-progress.md](templates/docs/recent-progress.md)）
   - `scripts/docs-check/check_docs.py`（基于 [check_docs.py](templates/scripts/check_docs.py)）
-  - `.gitignore`（追加屏蔽 `temp/`、`logs/`、`handoff.md`、`.env`、`*.local`，保留原有条目）与 `.env.example`（若缺失）
-  - 按需生成 `.github/workflows/quality-ci.yml`（基于 [quality-ci.yml](templates/ci/quality-ci.yml)）
+  - 收尾交接 Stop Hook（按确认范围落地）：共享脚本 `scripts/hooks/check_handoff_stop.py`（基于 [check_handoff_stop.py](templates/scripts/check_handoff_stop.py)）+ `.agents/hooks.json`（基于 [antigravity.hooks.json](templates/hooks/antigravity.hooks.json)）和/或 `.codex/hooks.json`（基于 [codex.hooks.json](templates/hooks/codex.hooks.json)）
+  - `.gitignore`（追加屏蔽 `temp/`、`logs/`、`handoff.md`、`.env`、`*.local`，启用 Docker 时一并追加 `compose.override.yml`，保留原有条目）与 `.env.example`（若缺失）
+  - 按需生成 `.github/workflows/quality-ci.yml`（基于 [quality-ci.yml](templates/ci/quality-ci.yml)）；若 L1 访谈已选配 Docker 启动，同步提前落地 `compose.dev.yml` 与 `start-local-services` Skill
 - **L2（多端/联调成型期）**：
   - 在各子工程/核心模块落地子目录 `AGENTS.md`（基于 [AGENTS.module.md](templates/AGENTS.module.md)）
   - 在 `.agents/skills/` 落地项目专属 Skill 骨架：`<project>-architecture`、`<project>-api-contract`、`start-local-services`（模板在 `templates/skills/`）
+  - 若选择 Docker Compose 或混合模式，落地开发环境编排 `compose.dev.yml`（基于 [compose.dev.yml](templates/docker/compose.dev.yml)），确保顶层 `name:` 清晰且每个服务配置 `healthcheck`
   - 按需在 `scripts/docs-check/check_docs.py` 扩展契约或配置键检查
 - **L3（长期演进/高频交付期）**：
   - 创建 `docs/架构决策/README.md`（ADR 记录规范）与多环境私密索引（`docs/密码/README.md`，只记用途、路径与键名，不存真实值）
@@ -57,8 +61,10 @@ description: 为新项目从零搭建开发流程、文档治理与代码质量 
 
 1. 检查是否有未替换占位符（`{{`）。
 2. 运行文档防漂移脚本：`python scripts/docs-check/check_docs.py`（退出码必须为 0）。
-3. 若已配置 Lint / Test 命令，确认命令入口可执行或明确标注尚未初始化。
-4. 若目标仓库托管在 GitHub / GitLab，提醒在仓库设置中开启 PR 合并后自动删除源分支（**Automatically delete head branches**），并建议本地开启 `git config --global fetch.prune true`。
-5. 若目标仓库是 Git 仓库且处于命名分支，按用户习惯提示是否提交本次治理骨架。
+3. 若启用了 Stop Hook，验证 `scripts/hooks/check_handoff_stop.py` 可正常执行（例如传空 JSON 测试 `--agent antigravity` / `--agent codex` 返回合法 JSON 且退出码为 0），并确认 `hooks.json` 语法无误。
+4. 若启用了 Docker Compose，运行 `docker compose -f compose.dev.yml config --quiet` 校验编排语法（若本机未启动 Docker 则做静态核对并说明）。
+5. 若已配置 Lint / Test 命令，确认命令入口可执行或明确标注尚未初始化。
+6. 若目标仓库托管在 GitHub / GitLab，提醒在仓库设置中开启 PR 合并后自动删除源分支（**Automatically delete head branches**），并建议本地开启 `git config --global fetch.prune true`。
+7. 若目标仓库是 Git 仓库且处于命名分支，按用户习惯提示是否提交本次治理骨架。
 
 **最终回复**：简明列出本次落地的档位、新增/更新的文件清单、文档检查结果，以及下一步开始业务开发的入口（如冷启动读法、常用质量门禁命令和后续升级到下一档的时机）。

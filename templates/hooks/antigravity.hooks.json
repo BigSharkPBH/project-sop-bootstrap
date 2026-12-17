@@ -1,0 +1,11 @@
+{
+  "sop-handoff-guard": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ../scripts/hooks/check_handoff_stop.py --agent antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

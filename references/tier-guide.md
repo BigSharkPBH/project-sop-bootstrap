@@ -19,9 +19,11 @@
 3. `docs/开发进度.md`：轻量规划 + 当前看板（控制在 5–8 KB 内，只保留目标、当前状态、卡点与下一步）。
 4. `docs/近期进展.md`：按时间倒序滚动保留最近 15–20 条关键推进，随代码提交（不单占提交）。
 5. `scripts/docs-check/check_docs.py`：纯 Python 标准库脚本，检查 Markdown 相对链接、反引号仓库路径、Skill 元数据。
-6. `.gitignore` 增量补充：`temp/`、`logs/`、`handoff.md`、`.env`、`*.local`。
+6. `.gitignore` 增量补充：`temp/`、`logs/`、`handoff.md`、`.env`、`*.local`（若选配 Docker 同步追加 `compose.override.yml`）。
 7. `.env.example`（若缺失）：只列配置键名与用途注释，不放真实值。
-8. `.github/workflows/quality-ci.yml`（可选）：Push / PR 自动运行 Lint + Test + `docs-check`。
+8. **收尾交接 Stop Hook（推荐默认开启）**：共享脚本 `scripts/hooks/check_handoff_stop.py` + `.agents/hooks.json`（Antigravity）和/或 `.codex/hooks.json`（Codex），在近期存在代码改动或新提交且未更新 `handoff.md` 时拦截一次提醒回写。
+9. `.github/workflows/quality-ci.yml`（可选）：Push / PR 自动运行 Lint + Test + `docs-check`。
+10. **Docker 启动骨架（按需选配）**：若项目在 Day 0 即包含服务端/前端/中间件启动需求，可在 L1 提前落地 `compose.dev.yml` 与 `start-local-services` Skill。
 
 ## L2：多端与联调扩展
 
@@ -31,9 +33,10 @@
 2. **项目内按需加载 Skills（`.agents/skills/`）**：
    - `<project>-architecture/SKILL.md`：按场景路由到 `references/` 中的系统总图、模块职责与核心调用链，避免将大段架构文档塞入 `AGENTS.md`。
    - `<project>-api-contract/SKILL.md`：按主题路由到 `references/` 中的跨端接口契约、鉴权、错误码与流式事件协议。
-   - `start-local-services/SKILL.md`：固化各服务启停命令、端口归属核实与就绪探测标准。
+   - `start-local-services/SKILL.md`：固化各服务启停入口、Docker Desktop 优先与健康检查标准（兼容混合/本机模式）。
    - `.agents/skills/README.md`：项目 Skill 索引表与维护规则。
-3. **质量门禁扩展**：补齐集成测试/端到端测试入口；按需在 `scripts/docs-check/check_docs.py` 增加接口路由与契约文档的双向核对。
+3. **开发环境容器编排（Docker / 混合模式推荐）**：根目录落地 `compose.dev.yml`，显式声明顶层 `name:` 以便在 Docker Desktop 中独立分组，并为每个服务配置 `healthcheck` 与热重载挂载约定。
+4. **质量门禁扩展**：补齐集成测试/端到端测试入口；按需在 `scripts/docs-check/check_docs.py` 增加接口路由与契约文档的双向核对。
 
 ## L3：长期演进与巡检扩展
 
@@ -42,4 +45,4 @@
 1. **架构决策记录（ADR）**：创建 `docs/架构决策/README.md`，记录重大架构/选型取舍（状态、背景、选择理由、接受代价、取代关系）。
 2. **多环境私密索引**：创建 `docs/密码/README.md`，只登记环境、服务、用途、本地 `.env` 路径与键名，禁止写入真实口令。
 3. **存量文档巡检 Skill**：在 `.agents/skills/audit-project-docs/SKILL.md` 落地定期/手动巡检流程，在当次聊天中直接汇报偏差，不堆积巡检报告文件。
-4. **交付前收尾复核**：按使用的 Agent 工具能力，按需配置 Hook 或提交前检查提醒核对受影响文档与 `docs/近期进展.md`。
+4. **交付前复核扩展**：在 L1 收尾交接 Hook 的基础上，按需扩展提交前检查（如 `pre-commit` 或契约一致性校验）。

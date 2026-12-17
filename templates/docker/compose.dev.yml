@@ -1,0 +1,30 @@
+# 本地开发环境编排（提交进 Git，个人本地覆写请放 compose.override.yml 或 .env）
+# 显式声明顶层 name，确保在 Docker Desktop 中以独立 Stack 展示并与其他项目隔离
+name: {{PROJECT_SLUG}}
+
+services:
+  {{SERVICE_1_NAME}}:
+    build:
+      context: ./{{SERVICE_1_DIR}}
+      dockerfile: {{SERVICE_1_DOCKERFILE}}
+    container_name: {{PROJECT_SLUG}}-{{SERVICE_1_NAME}}
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "{{SERVICE_1_PORT}}:{{SERVICE_1_PORT}}"
+    volumes:
+      # 源码 bind mount 便于热重载；依赖目录（如 node_modules / .venv）建议用命名卷隔离，
+      # 避免污染宿主机并减少 Windows NTFS 挂载的 I/O 损耗
+      - ./{{SERVICE_1_DIR}}:/app
+      # - {{SERVICE_1_NAME}}_deps:/app/node_modules
+    healthcheck:
+      test: ["CMD-SHELL", "{{SERVICE_1_HEALTHCHECK_CMD}}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    # 开发环境默认不设置 restart: unless-stopped，避免重启电脑时自动拉起多个历史项目服务
+
+# volumes:
+#   {{SERVICE_1_NAME}}_deps:

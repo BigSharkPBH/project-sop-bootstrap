@@ -8,9 +8,11 @@
 
 - **仓库探测与轻量访谈**：先只读识别语言/框架、单仓或多端结构及存量治理文件，再集中确认治理档位与质量门禁命令。
 - **L1 → L2 → L3 分档治理**：
-  - **L1（Day 0 最小骨架）**：根 `AGENTS.md`、`docs/AGENTS.md`、进度文档（`docs/开发进度.md`、`docs/近期进展.md`）、文档防漂移机检脚本 `scripts/docs-check/check_docs.py`、`.gitignore` / `.env.example` 与可选最小 CI workflow。
-  - **L2（多端/联调成型期）**：子工程/核心模块 `AGENTS.md`、项目专属 Skill 骨架（架构、API 契约、本地服务启动）以及扩展契约/配置检查。
+  - **L1（Day 0 最小骨架）**：根 `AGENTS.md`、`docs/AGENTS.md`、进度文档（`docs/开发进度.md`、`docs/近期进展.md`）、文档防漂移机检脚本 `scripts/docs-check/check_docs.py`、双端收尾交接 Stop Hook（Antigravity + Codex）、`.gitignore` / `.env.example` 与可选最小 CI workflow（支持按需提前选配 Docker 启动骨架）。
+  - **L2（多端/联调成型期）**：子工程/核心模块 `AGENTS.md`、开发环境 `compose.dev.yml`（Docker Desktop 可视化分组与健康检查）、项目专属 Skill 骨架（架构、API 契约、Docker 优先的本地服务启停）以及扩展契约/配置检查。
   - **L3（长期演进/高频交付期）**：ADR 架构决策目录、多环境私密索引规范（仅记录路径与键名，不存真实值）与 `audit-project-docs` 定期巡检 Skill。
+- **双端收尾交接兜底**：内置共享 `Stop` Hook 脚本，同时适配 Antigravity（`.agents/hooks.json`）与 Codex（`.codex/hooks.json`），仅在近期有代码改动或新提交且未更新 `handoff.md` 时拦截提醒一次，避免纯讨论误触发。
+- **Docker 优先的本地服务管理**：通过 `compose.dev.yml` + `start-local-services` Skill 将后端/Web/中间件统一纳入 Docker Desktop 可视化管理，兼容桌面端/原生端的混合或本机启动模式。
 - **可机检的文档防漂移**：内置 `check_docs.py` 校验文档链接与结构约定，并可接入 CI 作为最小质量门禁。
 - **存量仓库无损升级**：面对已有 `AGENTS.md`、`.gitignore` 或 `docs/` 的仓库，默认采用增量合并策略，保留原有有效约束。
 
@@ -27,17 +29,23 @@ project-sop-bootstrap/
     ├── AGENTS.module.md                 # 子模块 AGENTS.md 模板
     ├── ci/
     │   └── quality-ci.yml               # 最小质量门禁 GitHub Actions 模板
+    ├── docker/
+    │   └── compose.dev.yml              # 本地开发环境 Docker Compose 模板
     ├── docs/
     │   ├── AGENTS.md                    # 文档目录治理规则模板
     │   ├── progress.md                  # 开发进度模板
     │   └── recent-progress.md           # 近期进展模板
+    ├── hooks/
+    │   ├── antigravity.hooks.json       # Antigravity Stop Hook 配置模板
+    │   └── codex.hooks.json             # Codex Stop Hook 配置模板
     ├── scripts/
-    │   └── check_docs.py                # 文档防漂移检查脚本
+    │   ├── check_docs.py                # 文档防漂移检查脚本
+    │   └── check_handoff_stop.py        # 双端共享 handoff 收尾检查脚本
     └── skills/
         ├── api-contract.SKILL.md        # API 契约 Skill 模板
         ├── architecture.SKILL.md        # 架构说明 Skill 模板
         ├── audit-project-docs.SKILL.md  # 文档巡检 Skill 模板
-        └── start-local-services.SKILL.md # 本地服务启动 Skill 模板
+        └── start-local-services.SKILL.md # Docker 优先的本地服务启停 Skill 模板
 ```
 
 ## 安装与使用
