@@ -59,7 +59,7 @@ description: 为新项目从零搭建开发流程、文档治理与代码质量 
 - **L2（多端/联调成型期）**：
   - 在各子工程/核心模块落地子目录 `AGENTS.md`（基于 [AGENTS.module.md](templates/AGENTS.module.md)）
   - 在 `.agents/skills/` 落地项目专属 Skill 骨架：`<project>-architecture`、`<project>-api-contract`、`start-local-services`、`manage-worktree`（模板在 `templates/skills/`）
-  - 若选择 Docker Compose 或混合模式，落地开发环境编排 `compose.dev.yml`（基于 [compose.dev.yml](templates/docker/compose.dev.yml)），默认端口变量化、不写死 `container_name`、有状态中间件用 `profiles: ["infra"]` 隔离，天然支持多项目与多 Worktree 并行
+  - 若选择 Docker Compose 或混合模式，落地开发环境编排 `compose.dev.yml`（基于 [compose.dev.yml](templates/docker/compose.dev.yml)），默认端口变量化、不写死 `container_name`、有状态中间件用 `profiles: ["infra"]` 隔离，天然支持多项目与多 Worktree 并行；同时确保所有需要宿主机访问或调试的服务/中间件在容器内监听 `0.0.0.0` 且通过 `ports:` 显式对外映射宿主机端口（默认 `0.0.0.0`，不用 `expose:` 替代）
   - 按需在 `scripts/docs-check/check_docs.py` 扩展契约或配置键检查
 - **本机端口台账登记（用户确认启用时）**：
   - 在用户主目录创建或更新 `~/.project-sop/ports.json`（UTF-8 JSON），以 `projects` 列表或按 `slug` 映射记录 `project`、`slug`、`path`、`port_base`、`slot_step`（默认 `10`）、`services`（各服务相对偏移与默认端口）及 `updated_at`，确保其他项目停机时新项目也不会分配冲突端口段。
@@ -80,7 +80,7 @@ description: 为新项目从零搭建开发流程、文档治理与代码质量 
 1. 检查是否有未替换占位符（`{{`）。
 2. 运行文档防漂移脚本：`python scripts/docs-check/check_docs.py`（退出码必须为 0）。
 3. 若启用了 Stop Hook，验证 `scripts/hooks/check_handoff_stop.py` 可正常执行（例如传空 JSON 测试 `--agent antigravity` / `--agent codex` 返回合法 JSON 且退出码为 0），并确认 `hooks.json` 语法无误。
-4. 若启用了 Docker Compose，运行 `docker compose -f compose.dev.yml config --quiet` 校验编排语法（若本机未启动 Docker 则做静态核对并说明）；若启用了本机端口台账，确认 `~/.project-sop/ports.json` JSON 语法有效且包含本项目记录。
+4. 若启用了 Docker Compose，运行 `docker compose -f compose.dev.yml config --quiet` 校验编排语法（若本机未启动 Docker 则做静态核对并说明），并核对所有需宿主机访问/调试的服务启动命令已绑定 `0.0.0.0` 且通过 `ports:` 显式映射宿主机端口；若启用了本机端口台账，确认 `~/.project-sop/ports.json` JSON 语法有效且包含本项目记录。
 5. 若已配置 Lint / Test 命令，确认命令入口可执行或明确标注尚未初始化。
 6. 若目标仓库托管在 GitHub / GitLab，提醒在仓库设置中开启 PR 合并后自动删除源分支（**Automatically delete head branches**），并建议本地开启 `git config --global fetch.prune true`。
 7. 若目标仓库是 Git 仓库且处于命名分支，按用户习惯提示是否提交本次治理骨架。

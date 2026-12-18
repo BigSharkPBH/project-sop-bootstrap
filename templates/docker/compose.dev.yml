@@ -9,12 +9,17 @@ services:
       context: ./{{SERVICE_1_DIR}}
       dockerfile: {{SERVICE_1_DOCKERFILE}}
     # 不写死 container_name，由 Compose 按 COMPOSE_PROJECT_NAME 自动命名，避免多 Worktree 冲突
+    # 容器内服务进程必须监听 0.0.0.0（不能仅绑 127.0.0.1/localhost，例如 Vite --host 0.0.0.0、
+    # Next -H 0.0.0.0、Uvicorn --host 0.0.0.0、Flask --host=0.0.0.0），否则容器内健康检查可能通过但宿主机无法访问
     env_file:
       - path: .env
         required: false
     ports:
+      # 需要宿主机访问或调试的服务必须通过 ports 显式对外映射（不要仅写 expose），默认绑定宿主机 0.0.0.0 便于本机与局域网联调；
       # 容器内端口保持框架默认，宿主机端口通过 .env 变量化（项目基准段 {{PORT_BASE}} + 槽位偏移 N*10）
       - "${{{SERVICE_1_PORT_VAR}}:-{{SERVICE_1_PORT}}}:{{SERVICE_1_CONTAINER_PORT}}"
+      # 可选：需要宿主机 IDE 附加远程调试时，同步显式映射调试端口（同样通过 .env 变量化以防多 Worktree 冲突）
+      # - "${{{SERVICE_1_DEBUG_PORT_VAR}}:-{{SERVICE_1_DEBUG_PORT}}}:9229"  # Node.js 示例；Python debugpy 可改为 5678
     extra_hosts:
       # 便于 Worktree 容器通过 host.docker.internal 访问主仓（Slot 0）的共享基础设施实例
       - "host.docker.internal:host-gateway"
@@ -38,6 +43,7 @@ services:
   #   image: postgres:16-alpine
   #   profiles: ["infra"]
   #   ports:
+  #     # 中间件同样显式映射宿主机端口（默认 0.0.0.0），方便宿主机数据库/缓存客户端直连调试
   #     - "${DB_PORT:-{{DB_PORT}}}:5432"
   #   volumes:
   #     - db_data:/var/lib/postgresql/data

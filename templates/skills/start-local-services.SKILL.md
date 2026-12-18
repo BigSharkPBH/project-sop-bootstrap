@@ -23,7 +23,7 @@ description: 统一启动、重启或停止 {{PROJECT_NAME}} 的本地开发服�
 1. **先确认 Docker Desktop 在线**：操作 Docker 服务前先运行 `docker info`（或 `docker compose -f compose.dev.yml ps`）；若 Docker daemon 未运行，直接报告阻断并提示用户启动 Docker Desktop，**不静默回退到本机后台启动进程**。
 2. **只动指定服务**：点名操作单个服务时加 `--no-deps`，例如 `docker compose -f compose.dev.yml up -d --no-deps <service>`、`docker compose -f compose.dev.yml restart <service>`、`docker compose -f compose.dev.yml stop <service>`，不连带重启其他无关服务或基础设施容器。
 3. **按需重建镜像**：日常启停直接 `up -d` / `restart`；仅当 `Dockerfile` 或依赖清单（如 `package.json`、`pyproject.toml`、`go.mod`）发生变化时附加 `--build`。
-4. **以健康状态为准**：`up -d` 返回 0 不等于服务就绪，必须通过 `docker compose -f compose.dev.yml ps` 确认状态为 `healthy`（或健康检查端点可访问）后再回复实际访问地址（按当前 `.env` 端口）；异常时先查 `docker compose -f compose.dev.yml logs --tail=100 <service>`。
+4. **以宿主机可达为准（不只看容器内 `healthy`）**：`up -d` 返回 0 不等于服务就绪，容器内 `healthcheck` 通过也不代表宿主机可访问。必须通过 `docker compose -f compose.dev.yml ps` 确认状态为 `healthy` 且已显式映射宿主机端口（如 `0.0.0.0:<port>->...`），并**从宿主机侧实际探测映射端口或健康检查端点可连通**后再回复访问地址（按当前 `.env` 端口）；若容器显示 `healthy` 但宿主机连不上，优先排查容器内进程是否未监听 `0.0.0.0`（仅绑了 `127.0.0.1`）或 `compose.dev.yml` 缺少 `ports:` 映射；异常时先查 `docker compose -f compose.dev.yml logs --tail=100 <service>`。
 5. **端口冲突先核归属**：宿主机端口被占用时，先通过 `docker ps`、本机端口查询及本机端口台账（`~/.project-sop/ports.json`，若存在）确认占用方是否属于当前工作区；属于其他项目、其他 Worktree 或归属不明的容器/进程**严禁强杀**，直接报告占用方并提示调整槽位或端口。
 
 ## 本机服务操作约束（混合 / 纯本机模式适用）

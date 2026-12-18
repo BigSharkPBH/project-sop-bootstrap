@@ -36,7 +36,7 @@
    - `start-local-services/SKILL.md`：固化各服务启停入口、Docker Desktop 优先、按当前 `.env` 识别主仓/Worktree 槽位与健康检查标准（兼容混合/本机模式）。
    - `manage-worktree/SKILL.md`：指导并行 Git Worktree 的目录约定、槽位端口偏移（`+10`）、`.env` 覆写、共享 DB 实例逻辑库隔离与合并后“三清”回收。
    - `.agents/skills/README.md`：项目 Skill 索引表与维护规则。
-3. **开发环境容器编排（Docker / 混合模式推荐）**：根目录落地 `compose.dev.yml`，默认采用项目专属百位端口段（并登记至本机 `~/.project-sop/ports.json`）、不写死 `container_name`、有状态基础设施通过 `profiles: ["infra"]` 供主仓运行并由 Worktree 共享实例，同时为每个服务配置 `healthcheck` 与热重载挂载约定。
+3. **开发环境容器编排（Docker / 混合模式推荐）**：根目录落地 `compose.dev.yml`，默认采用项目专属百位端口段（并登记至本机 `~/.project-sop/ports.json`）、不写死 `container_name`、有状态基础设施通过 `profiles: ["infra"]` 供主仓运行并由 Worktree 共享实例；所有需宿主机访问/调试的服务与中间件在容器内监听 `0.0.0.0` 并通过 `ports:` 显式对外映射（默认 `0.0.0.0`），同时配置 `healthcheck` 与热重载挂载约定。
 4. **质量门禁扩展**：补齐集成测试/端到端测试入口；按需在 `scripts/docs-check/check_docs.py` 增加接口路由与契约文档的双向核对。
 
 ## L3：长期演进与巡检扩展
