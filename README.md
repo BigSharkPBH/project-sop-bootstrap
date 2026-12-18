@@ -6,6 +6,7 @@
 
 ## 核心能力
 
+- **全局 Agent 约定随 Skill 继承**：内置 `templates/AGENTS.global.md` 承载跨项目全局协作约束，换机安装本 Skill 后可按需一键同步到 Codex（`~/.codex/AGENTS.md`）、Antigravity（`~/.gemini/GEMINI.md`）或 Claude Code（`~/.claude/CLAUDE.md`），并与项目级 `AGENTS.md` 保持职责分离。
 - **仓库探测与轻量访谈**：先只读识别语言/框架、单仓或多端结构及存量治理文件，再集中确认治理档位与质量门禁命令。
 - **L1 → L2 → L3 分档治理**：
   - **L1（Day 0 最小骨架）**：根 `AGENTS.md`、`docs/AGENTS.md`、进度文档（`docs/开发进度.md`、`docs/近期进展.md`）、文档防漂移机检脚本 `scripts/docs-check/check_docs.py`、双端收尾交接 Stop Hook（Antigravity + Codex）、`.gitignore` / `.env.example` 与可选最小 CI workflow（支持按需提前选配 Docker 启动骨架）。
@@ -25,6 +26,7 @@ project-sop-bootstrap/
 │   ├── tier-guide.md                    # L1 / L2 / L3 分档清单与升级规则
 │   └── quality-gates.md                 # 常见技术栈质量门禁命令参考
 └── templates/
+    ├── AGENTS.global.md                 # 跨项目全局 Agent 约束模板（新机同步用）
     ├── AGENTS.root.md                   # 根目录 AGENTS.md 模板
     ├── AGENTS.module.md                 # 子模块 AGENTS.md 模板
     ├── ci/
@@ -68,6 +70,7 @@ git clone https://github.com/BigSharkPBH/project-sop-bootstrap.git
 安装完成后，在目标项目仓库中对 Agent 说：
 - “帮我用 `project-sop-bootstrap` 给这个新项目初始化 L1 开发与文档治理骨架”
 - “按 `project-sop-bootstrap` 把当前仓库的治理体系从 L1 升级到 L2”
+- “用 `project-sop-bootstrap` 把我的全局 Agent 约定同步到这台新电脑”
 
 ## 许可证
 
