@@ -1,5 +1,6 @@
 # 本地开发环境编排（提交进 Git，个人本地覆写请放 compose.override.yml 或 .env）
-# 显式声明顶层 name，确保在 Docker Desktop 中以独立 Stack 展示并与其他项目隔离
+# 默认 Stack 名为项目 slug；并行 Worktree 在各自 .env 中设置 COMPOSE_PROJECT_NAME={{PROJECT_SLUG}}-wt<N> 即可自动隔离，
+# Docker Compose v2 中 COMPOSE_PROJECT_NAME 优先级高于顶层 name，无需改写本文件
 name: {{PROJECT_SLUG}}
 
 services:
@@ -7,12 +8,16 @@ services:
     build:
       context: ./{{SERVICE_1_DIR}}
       dockerfile: {{SERVICE_1_DOCKERFILE}}
-    container_name: {{PROJECT_SLUG}}-{{SERVICE_1_NAME}}
+    # 不写死 container_name，由 Compose 按 COMPOSE_PROJECT_NAME 自动命名，避免多 Worktree 冲突
     env_file:
       - path: .env
         required: false
     ports:
-      - "{{SERVICE_1_PORT}}:{{SERVICE_1_PORT}}"
+      # 容器内端口保持框架默认，宿主机端口通过 .env 变量化（项目基准段 {{PORT_BASE}} + 槽位偏移 N*10）
+      - "${{{SERVICE_1_PORT_VAR}}:-{{SERVICE_1_PORT}}}:{{SERVICE_1_CONTAINER_PORT}}"
+    extra_hosts:
+      # 便于 Worktree 容器通过 host.docker.internal 访问主仓（Slot 0）的共享基础设施实例
+      - "host.docker.internal:host-gateway"
     volumes:
       # 源码 bind mount 便于热重载；依赖目录（如 node_modules / .venv）建议用命名卷隔离，
       # 避免污染宿主机并减少 Windows NTFS 挂载的 I/O 损耗
@@ -26,5 +31,22 @@ services:
       start_period: 15s
     # 开发环境默认不设置 restart: unless-stopped，避免重启电脑时自动拉起多个历史项目服务
 
+  # 有状态基础设施（DB / Redis 等）建议使用 profiles: ["infra"]：
+  # - 主仓（Slot 0）在 .env 中设置 COMPOSE_PROFILES=infra，拉起本项目的基础设施实例
+  # - 并行 Worktree（Slot 1+）不启用 infra profile，仅起应用服务并连到主仓实例的独立逻辑库
+  # db:
+  #   image: postgres:16-alpine
+  #   profiles: ["infra"]
+  #   ports:
+  #     - "${DB_PORT:-{{DB_PORT}}}:5432"
+  #   volumes:
+  #     - db_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
 # volumes:
 #   {{SERVICE_1_NAME}}_deps:
+#   db_data:

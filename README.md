@@ -12,7 +12,7 @@
   - **L2（多端/联调成型期）**：子工程/核心模块 `AGENTS.md`、开发环境 `compose.dev.yml`（Docker Desktop 可视化分组与健康检查）、项目专属 Skill 骨架（架构、API 契约、Docker 优先的本地服务启停）以及扩展契约/配置检查。
   - **L3（长期演进/高频交付期）**：ADR 架构决策目录、多环境私密索引规范（仅记录路径与键名，不存真实值）与 `audit-project-docs` 定期巡检 Skill。
 - **双端收尾交接兜底**：内置共享 `Stop` Hook 脚本，同时适配 Antigravity（`.agents/hooks.json`）与 Codex（`.codex/hooks.json`），仅在近期有代码改动或新提交且未更新 `handoff.md` 时拦截提醒一次，避免纯讨论误触发。
-- **Docker 优先的本地服务管理**：通过 `compose.dev.yml` + `start-local-services` Skill 将后端/Web/中间件统一纳入 Docker Desktop 可视化管理，兼容桌面端/原生端的混合或本机启动模式。
+- **Docker 优先的本地服务管理与多任务并行**：通过 `compose.dev.yml` + `start-local-services` + `manage-worktree` Skill 将后端/Web/中间件统一纳入 Docker Desktop 可视化管理，默认支持单机多项目端口段（`+100`，配本机端口台账 `~/.project-sop/ports.json`）与 Git Worktree 槽位偏移（`+10`）、共享 DB 实例逻辑库隔离及合并后“三清”回收，兼容桌面端/原生端的混合或本机启动模式。
 - **可机检的文档防漂移**：内置 `check_docs.py` 校验文档链接与结构约定，并可接入 CI 作为最小质量门禁。
 - **存量仓库无损升级**：面对已有 `AGENTS.md`、`.gitignore` 或 `docs/` 的仓库，默认采用增量合并策略，保留原有有效约束。
 
@@ -45,6 +45,7 @@ project-sop-bootstrap/
         ├── api-contract.SKILL.md        # API 契约 Skill 模板
         ├── architecture.SKILL.md        # 架构说明 Skill 模板
         ├── audit-project-docs.SKILL.md  # 文档巡检 Skill 模板
+        ├── manage-worktree.SKILL.md     # 并行 Git Worktree 管理 Skill 模板
         └── start-local-services.SKILL.md # Docker 优先的本地服务启停 Skill 模板
 ```
 
